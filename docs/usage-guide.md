@@ -1,6 +1,6 @@
 # Lookout usage guide
 
-Tasks, in the order you do them. The calls are in the [API reference](api-reference.md); the placeholders are in the [README](README.md#8-placeholders).
+Tasks, in the order you do them. The calls are in the [API reference](api-reference.md); the variables the examples read are in the [README](README.md#8-environment-variables-for-the-examples).
 
 ## Contents
 
@@ -67,13 +67,19 @@ Tasks, in the order you do them. The calls are in the [API reference](api-refere
 1. Send `POST /observability/v1/logs` with one log signal, setting `service` in its attributes.
 `snippets/illustrative/send-logs.sh`
 
+Illustrative: shows the shape of the call. Replace the placeholders for your project.
+
 ```sh
 # Illustrative: shows the shape of the call. Replace the placeholders for your project.
-# Send one log line to the project's collector. Needs a token that may send telemetry. Answers 202 when accepted.
-curl -X POST "<gateway-url>/@<project-slug>/observability/v1/logs" \
-  -H "Authorization: Bearer <token>" \
+# Sends one error log line to the project's collector, with a token that may send telemetry. Answers 202.
+# Set GATEWAY_URL (the project's gateway), PROJECT_SLUG (after @ in the Console address) and K9O_TOKEN.
+NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+curl -sS -X POST "${GATEWAY_URL:?}/@${PROJECT_SLUG:?}/observability/v1/logs" \
+  -H "Authorization: Bearer ${K9O_TOKEN:?}" \
   -H "Content-Type: application/json" \
-  -d '{"signals":[{"occurredAt":"2026-01-01T00:00:00Z","severity":"ERROR","body":"payment provider timed out","attributes":{"service":"<service>"}}]}'
+  -d @- <<JSON
+{"signals":[{"occurred_at":"$NOW","severity":"ERROR","body":"payment provider timed out","attributes":{"service":"${SERVICE:-checkout}"}}]}
+JSON
 ```
 
 2. Expect `202`.
@@ -94,26 +100,40 @@ curl -X POST "<gateway-url>/@<project-slug>/observability/v1/logs" \
 1. Send `POST /observability/query` with the signal, the mode and the filter.
 `snippets/illustrative/query-error-logs.sh`
 
+Illustrative: shows the shape of the call. Replace the placeholders for your project.
+
 ```sh
 # Illustrative: shows the shape of the call. Replace the placeholders for your project.
-# The error lines of one service in a window. Needs the PROJECT_ANALYST role.
-curl -X POST "<gateway-url>/@<project-slug>/observability/query" \
-  -H "Authorization: Bearer <token>" \
+# The error lines of one service in the last hour. Needs the PROJECT_ANALYST role.
+# Set GATEWAY_URL (the project's gateway), PROJECT_SLUG (after @ in the Console address) and K9O_TOKEN.
+NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+FROM=$(date -u -v-1H +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)
+curl -sS -X POST "${GATEWAY_URL:?}/@${PROJECT_SLUG:?}/observability/query" \
+  -H "Authorization: Bearer ${K9O_TOKEN:?}" \
   -H "Content-Type: application/json" \
-  -d '{"signalType":"logs","mode":"raw","filter":{"service":"<service>","level":"ERROR"},"window":{"from":"2026-01-01T00:00:00Z","to":"2026-01-01T01:00:00Z"},"limit":50}'
+  -d @- <<JSON
+{"signal_type":"logs","mode":"raw","filter":{"service":"${SERVICE:-checkout}","level":"ERROR"},"window":{"from":"$FROM","to":"$NOW"},"limit":50}
+JSON
 ```
 
 2. For a roll-up, set `mode` to `aggregate` and name the aggregation.
 
 `snippets/illustrative/query-latency-p95.sh`
 
+Illustrative: shows the shape of the call. Replace the placeholders for your project.
+
 ```sh
 # Illustrative: shows the shape of the call. Replace the placeholders for your project.
-# The 95th percentile of a metric over a window, as one value. Any project role.
-curl -X POST "<gateway-url>/@<project-slug>/observability/query" \
-  -H "Authorization: Bearer <token>" \
+# The 95th percentile of a metric over the last hour, as one value. Any project role.
+# Set GATEWAY_URL (the project's gateway), PROJECT_SLUG (after @ in the Console address) and K9O_TOKEN.
+NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+FROM=$(date -u -v-1H +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)
+curl -sS -X POST "${GATEWAY_URL:?}/@${PROJECT_SLUG:?}/observability/query" \
+  -H "Authorization: Bearer ${K9O_TOKEN:?}" \
   -H "Content-Type: application/json" \
-  -d '{"signalType":"metrics","mode":"aggregate","aggregation":"p95","filter":{"name":"http.request.duration"},"window":{"from":"2026-01-01T00:00:00Z","to":"2026-01-01T01:00:00Z"}}'
+  -d @- <<JSON
+{"signal_type":"metrics","mode":"aggregate","aggregation":"p95","filter":{"name":"http.request.duration"},"window":{"from":"$FROM","to":"$NOW"}}
+JSON
 ```
 
 **Check**: the response has `data.results`. An aggregate over the whole window has one row.

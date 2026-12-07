@@ -33,13 +33,13 @@ Sends telemetry to the project's collector.
 | Idempotent | no: each call adds the signals it carries |
 | Limits | an extension install: 60 calls a minute on each gateway instance |
 
-**Input**: a JSON body `{ "signals": [ ... ] }`. Each signal carries `occurredAt` (ISO 8601) and `attributes`; set `service` in `attributes` (a metric sets it in `dimensions`).
+**Input**: a JSON body `{ "signals": [ ... ] }`. Each signal carries `occurred_at` (ISO 8601) and `attributes`; set `service` in `attributes` (a metric sets it in `dimensions`).
 
 | Signal | Fields |
 |---|---|
 | Log | `severity` (`DEBUG`, `INFO`, `NOTICE`, `WARN`, `ERROR` or `FATAL`), `body` |
 | Metric | `name`, `kind` (`counter`, `gauge` or `histogram`), `unit`, `value` |
-| Span | `traceId`, `spanId`, `parentSpanId` (null for the root), `name`, `startedAt`, `endedAt`, `status` (`OK`, `ERROR` or `UNSET`) |
+| Span | `trace_id`, `span_id`, `parent_span_id` (null for the root), `name`, `started_at`, `ended_at`, `status` (`OK`, `ERROR` or `UNSET`) |
 
 **Output**: `202` when the signals are accepted. An extension install over its limit gets `429` with code `K9O_RATE_LIMITED` and a `Retry-After` header holding the seconds left in the minute. A service an extension sends is stored as `<slug>` or `<slug>.<name>`.
 
@@ -60,18 +60,18 @@ Reads logs, metrics or traces.
 
 | Field | Type | Notes |
 |---|---|---|
-| `signalType` | string | `logs`, `metrics` or `traces`. |
+| `signal_type` | string | `logs`, `metrics` or `traces`. |
 | `mode` | string | `raw` returns rows; `aggregate` returns a roll-up. |
 | `aggregation` | string | Needed for a plain aggregate: `count`, `sum`, `avg`, `min`, `max`, `rate`, `p50`, `p90`, `p95` or `p99`. |
 | `filter` | object | Optional. `name` (the metric or span name), `service` (the `service` attribute of a log or span, or the `service` dimension of a metric) and `level` (log severity, upper case, matched exactly). |
 | `window` | object | Optional. `from` and `to`, ISO 8601. |
-| `bucketSeconds` | integer | Optional, aggregate only. Splits the result into time buckets: 60, 300, 900, 3600, 21600 or 86400. Omit it for one value over the whole window. |
+| `bucket_seconds` | integer | Optional, aggregate only. Splits the result into time buckets: 60, 300, 900, 3600, 21600 or 86400. Omit it for one value over the whole window. |
 | `limit` | integer | Optional, raw only. A cap on the rows returned. |
-| `groupBy` | array of string | Optional, with `values`. 1 to 3 dimensions: `severity`, `name`, `kind`, `unit`, `status`, `attr:<key>` or `dim:<key>`. |
-| `values` | array | Optional, with `groupBy`. Several aggregations in one pass. |
-| `groupLimit` | integer | Optional. Groups returned: 100 by default, 1,000 at most. |
+| `group_by` | array of string | Optional, with `values`. 1 to 3 dimensions: `severity`, `name`, `kind`, `unit`, `status`, `attr:<key>` or `dim:<key>`. |
+| `values` | array | Optional, with `group_by`. Several aggregations in one pass. |
+| `group_limit` | integer | Optional. Groups returned: 100 by default, 1,000 at most. |
 
-**Output**: `{ "data": { "signalType", "mode", "results", "truncated" }, "meta": {} }`. In raw mode each row of `results` carries the stored columns (a log line has `severity` and `body`). In aggregate mode each row is a value, or a bucket with a value. A grouped row has `group`, `bucket` when bucketed, and `values` keyed by aggregation. `truncated` is present and true when a cap cut the result.
+**Output**: `{ "data": { "signal_type", "mode", "results", "truncated" }, "meta": {} }`. In raw mode each row of `results` carries the stored columns (a log line has `severity` and `body`). In aggregate mode each row is a value, or a bucket with a value. A grouped row has `group`, `bucket` when bucketed, and `values` keyed by aggregation. `truncated` is present and true when a cap cut the result.
 
 **Errors**: `400` for a malformed body, `403` when the role is too low; both carry a code that starts with `K9O_OBSERVABILITY_`.
 

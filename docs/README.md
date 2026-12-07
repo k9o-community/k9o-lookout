@@ -11,13 +11,13 @@ Lookout shows a project's own telemetry in the Console: a default dashboard, a l
 5. [Troubleshooting](#5-troubleshooting)
 6. [What it stores and where it sends data](#6-what-it-stores-and-where-it-sends-data)
 7. [Limits](#7-limits)
-8. [Placeholders](#8-placeholders)
+8. [Environment variables for the examples](#8-environment-variables-for-the-examples)
 9. [Where to go next](#9-where-to-go-next)
 
 ## 1. Quick start
 
 1. Install Lookout in the project. It has no settings to fill in ([section 4](#4-install-and-configure)).
-2. Get a token that may send telemetry to the project from your operator. The placeholders are in [section 8](#8-placeholders).
+2. Get a token that may send telemetry to the project from your operator. The variables the examples read are in [section 8](#8-environment-variables-for-the-examples).
 3. Send one log line, then open **Observability** in the Console and choose **Logs**.
 
 The Platform SDK has no call for telemetry ingest or query, so the example is a curl call. It sends one error log line to the project's collector and answers `202` when it is accepted.
@@ -27,13 +27,19 @@ The Platform SDK has no call for telemetry ingest or query, so the example is a 
 Illustrative: shows the shape of the call. Replace the placeholders for your project.
 
 ```sh
-curl -X POST "<gateway-url>/@<project-slug>/observability/v1/logs" \
-  -H "Authorization: Bearer <token>" \
+# Illustrative: shows the shape of the call. Replace the placeholders for your project.
+# Sends one error log line to the project's collector, with a token that may send telemetry. Answers 202.
+# Set GATEWAY_URL (the project's gateway), PROJECT_SLUG (after @ in the Console address) and K9O_TOKEN.
+NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+curl -sS -X POST "${GATEWAY_URL:?}/@${PROJECT_SLUG:?}/observability/v1/logs" \
+  -H "Authorization: Bearer ${K9O_TOKEN:?}" \
   -H "Content-Type: application/json" \
-  -d '{"signals":[{"occurredAt":"2026-01-01T00:00:00Z","severity":"ERROR","body":"payment provider timed out","attributes":{"service":"<service>"}}]}'
+  -d @- <<JSON
+{"signals":[{"occurred_at":"$NOW","severity":"ERROR","body":"payment provider timed out","attributes":{"service":"${SERVICE:-checkout}"}}]}
+JSON
 ```
 
-The line takes a few seconds to become readable. Filter **Logs** by the `<service>` you sent. The [usage guide](usage-guide.md) has the other tasks, including reading the default dashboard and querying from code, and the calls are in the [API reference](api-reference.md#post-observabilityv1logs-metrics-and-traces). More files are in [snippets/](snippets/).
+The line takes a few seconds to become readable. Filter **Logs** by the service you sent (`checkout` unless you set `SERVICE`). The [usage guide](usage-guide.md) has the other tasks, including reading the default dashboard and querying from code, and the calls are in the [API reference](api-reference.md#post-observabilityv1logs-metrics-and-traces). More files are in [snippets/](snippets/).
 
 ## 2. What it does and does not do
 
@@ -104,14 +110,14 @@ Lookout has no install settings. It declares no permission, no credential and no
 | Ingest calls from one extension install | 60 a minute on each gateway instance; over it, `429` with `Retry-After` |
 | Live panel refresh | every 15 seconds |
 
-## 8. Placeholders
+## 8. Environment variables for the examples
 
-| Placeholder | Meaning | Where to find it |
+| Variable | Meaning | Where to find it |
 |---|---|---|
-| `<gateway-url>` | The base URL of the project's gateway. | Your operator. |
-| `<project-slug>` | The project's slug. | The Console address after `@`. |
-| `<token>` | A token for the project with the role the call needs. | A token that may send telemetry to the project, from your operator. |
-| `<service>` | The name of a service that sends telemetry, as set in its `service` attribute. | You choose it. |
+| `GATEWAY_URL` | The base URL of the project's gateway. | Your operator. |
+| `PROJECT_SLUG` | The project's slug. | The Console address after `@`. |
+| `K9O_TOKEN` | A token for the project with the role the call needs. | Your operator. |
+| `SERVICE` | Optional. The name of the service the log line belongs to; `checkout` when unset. | You choose it. |
 
 ## 9. Where to go next
 
